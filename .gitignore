@@ -1,0 +1,36 @@
+# Environment
+.env
+venv/
+.venv/
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node.js
+dist/
+build/
+coverage/
+
+# Project specific
+data/
+logs/
+score.json
+*.log
+*.tmp
+*.temp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

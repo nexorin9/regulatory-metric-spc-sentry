@@ -1,0 +1,107 @@
+# regulatory-metric-spc-sentry 配置文件示例
+# 复制此文件为 config.yaml 使用，或通过 --config 参数指定路径
+
+# ============================================================
+# SPC 基础参数
+# ============================================================
+# EWMA 衰减因子 λ，默认 0.3（越小对历史数据越敏感）
+lambda_: 0.3
+
+# 控制限倍数 k，默认 3.0（约 99.7% 置信区间）
+k: 3.0
+
+# 基线滑动窗口大小，0 表示使用全部历史数据
+window_size: 0
+
+# 标准差自由度，默认 1（样本标准差）
+ddof: 1
+
+# ============================================================
+# 告警规则配置
+# ============================================================
+rules:
+  # POINT_OUTSIDE 规则：单点超出控制限
+  point_outside_enabled: true
+
+  # RUN 规则：连续 N 点同一侧
+  run_enabled: true
+  run_n: 8  # 默认连续 8 点
+
+  # TREND 规则：连续 N 点单调趋向控制限
+  trend_enabled: true
+  trend_n: 6  # 默认连续 6 点
+
+  # DOUBLE_TREND 规则：连续 2N 点落在中心线同一侧
+  double_trend_enabled: true
+  double_trend_n: 4  # 默认连续 8 点（2*4）
+
+  # 严重程度阈值：EWMA 超出 UCL/LCL 多少倍标准差触发 CRITICAL
+  critical_std_multiplier: 2.0
+
+# ============================================================
+# 特殊事件标注（临时放宽控制限）
+# ============================================================
+special_events:
+  # 示例：疫情封控期间数据波动较大，临时放宽控制限
+  - name: "疫情封控"
+    start_date: "2022-06-01"
+    end_date: "2022-08-31"
+    放宽倍数: 1.5  # 控制限扩大 1.5 倍
+
+  # 示例：医保政策调整月
+  - name: "医保年度清算"
+    start_date: "2024-12-01"
+    end_date: "2024-12-31"
+    放宽倍数: 1.3
+
+  # 示例：大型医院评审期间
+  - name: "三甲评审"
+    start_date: "2024-03-01"
+    end_date: "2024-03-31"
+    放宽倍数: 1.5
+
+# ============================================================
+# 指标别名（用于数据文件中使用了非标准名称的情况）
+# ============================================================
+metric_aliases:
+  # 数据文件中使用的名称: 系统中对应的标准名称
+  "剖宫产": "剖宫产率"
+  "剖宫产率(%)": "剖宫产率"
+  "抗菌药强度": "抗菌药物使用强度"
+  "DDD": "抗菌药物使用强度"
+  "院感": "院感发生率"
+  "院感率": "院感发生率"
+  "平均住院": "平均住院日"
+  "住院天数": "平均住院日"
+
+# ============================================================
+# 告警通知配置（可选功能）
+# ============================================================
+notifications:
+  # 邮件通知配置
+  email:
+    enabled: false  # 设为 true 启用邮件通知
+    dry_run: true   # 测试模式（不实际发送，打印到 stdout）
+    min_severity: "CRITICAL"  # 触发通知的最低告警等级（CRITICAL/WARN/INFO）
+    # SMTP 配置（请根据实际邮箱服务填写）
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 465
+    username: "your_email@gmail.com"
+    password: "your_app_password"  # Gmail 需要 App Password，不要用登录密码
+    from_addr: "your_email@gmail.com"
+    to_addrs:
+      - "recipient@example.com"
+    use_ssl: true
+    use_tls: false
+
+  # 钉钉群机器人 Webhook 配置
+  dingtalk:
+    enabled: false  # 设为 true 启用钉钉通知
+    dry_run: true   # 测试模式（不实际发送，打印到 stdout）
+    min_severity: "CRITICAL"  # 触发通知的最低告警等级
+    # 钉钉群机器人 Webhook 地址（在群设置中添加机器人获取）
+    webhook_url: "https://oapi.dingtalk.com/robot/send?access_token=YOUR_TOKEN_HERE"
+    # 签名密钥（安全模式需要，在机器人设置中启用加签后获取）
+    secret: ""
+    # @所有人的手机号列表（可选）
+    at_mobiles: []

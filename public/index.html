@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPC Sentry - 上报指标异常检测系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --critical-color: #e74c3c;
+            --warn-color: #f39c12;
+            --info-color: #3498db;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: 600;
+            color: white !important;
+        }
+        .navbar-text {
+            color: rgba(255,255,255,0.85);
+        }
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .page-header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .page-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+        .control-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .control-panel .form-label {
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        .btn-analyze {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            padding: 10px 24px;
+            font-weight: 500;
+        }
+        .btn-analyze:hover {
+            opacity: 0.9;
+            color: white;
+        }
+        .btn-sample {
+            background: #6c5ce7;
+            border: none;
+            color: white;
+        }
+        .btn-sample:hover {
+            background: #5b4cdb;
+            color: white;
+        }
+        .summary-cards {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            flex: 1;
+            min-width: 140px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        .summary-card.critical { border-top: 4px solid var(--critical-color); }
+        .summary-card.warn { border-top: 4px solid var(--warn-color); }
+        .summary-card.info { border-top: 4px solid var(--info-color); }
+        .summary-card.total { border-top: 4px solid #9b59b6; }
+        .summary-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .summary-card.critical .number { color: var(--critical-color); }
+        .summary-card.warn .number { color: var(--warn-color); }
+        .summary-card.info .number { color: var(--info-color); }
+        .summary-card.total .number { color: #9b59b6; }
+        .summary-card .label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .chart-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .chart-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .chart-controls .form-select-sm {
+            width: auto;
+        }
+        .btn-export {
+            background: #27ae60;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-export:hover {
+            background: #219a52;
+            color: white;
+        }
+        .chart-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .chart-tab {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.2s;
+        }
+        .chart-tab:hover {
+            background: #e0e0e0;
+        }
+        .chart-tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        .upload-zone {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafafa;
+        }
+        .upload-zone:hover {
+            border-color: var(--primary-color);
+            background: #f0f7ff;
+        }
+        .upload-zone.dragover {
+            border-color: var(--primary-color);
+            background: #e8f4ff;
+        }
+        .upload-icon {
+            font-size: 48px;
+            color: #ccc;
+            margin-bottom: 16px;
+        }
+        .upload-text {
+            color: #666;
+            font-size: 14px;
+        }
+        .upload-hint {
+            color: #999;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            margin-top: 16px;
+            color: #666;
+            font-size: 14px;
+        }
+        .param-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+            margin-left: 8px;
+        }
+        .file-input {
+            display: none;
+        }
+        .alert-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .alert-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 12px;
+        }
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+        .alert-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 70px;
+            text-align: center;
+        }
+        .alert-badge.critical { background: #fde8e6; color: #c0392b; }
+        .alert-badge.warn { background: #fef5e6; color: #d35400; }
+        .alert-badge.info { background: #e8f4fc; color: #2980b9; }
+        .alert-content {
+            flex: 1;
+        }
+        .alert-metric {
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+        .alert-detail {
+            color: #888;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        .metric-params {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .param-item {
+            font-size: 13px;
+            color: #666;
+        }
+        .param-item strong {
+            color: #333;
+        }
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 16px;
+            }
+            .chart-wrapper {
+                height: 300px;
+            }
+            .summary-cards {
+                gap: 12px;
+            }
+            .summary-card {
+                min-width: 100px;
+                padding: 16px;
+            }
+            .summary-card .number {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-shield-check me-2"></i>SPC Sentry
+            </a>
+            <span class="navbar-text">
+                上报指标异常检测系统
+            </span>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="page-title">卫健委上报指标 SPC 监控看板</h1>
+                    <p class="page-subtitle">基于 EWMA 控制图的统计异常检测，自动发现「文本正常但统计异常」的操控模式</p>
+                </div>
+                <a href="config.html" class="btn btn-sm" style="background: #f0f0f0; color: #666;">
+                    <i class="bi bi-gear me-1"></i>参数配置
+                </a>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">选择内置指标</label>
+                    <select id="metricSelect" class="form-select">
+                        <option value="">-- 请选择指标 --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">λ (衰减因子)</label>
+                    <input type="number" id="lambdaInput" class="form-control" value="0.3" min="0.1" max="0.5" step="0.05">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">k (控制限)</label>
+                    <input type="number" id="kInput" class="form-control" value="3" min="2" max="4" step="0.5">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">窗口大小</label>
+                    <input type="number" id="windowInput" class="form-control" value="20" min="5" max="50" step="5">
+                </div>
+                <div class="col-md-2">
+                    <button id="analyzeBtn" class="btn btn-analyze text-white w-100" disabled>
+                        <i class="bi bi-graph-up me-1"></i>分析
+                    </button>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12">
+                    <button id="loadSampleBtn" class="btn btn-sample btn-sm">
+                        <i class="bi bi-database me-1"></i>加载样本数据
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="control-panel">
+            <div id="uploadZone" class="upload-zone">
+                <div class="upload-icon">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                </div>
+                <div class="upload-text">
+                    拖拽 CSV/Excel 文件到此处，或 <strong>点击选择文件</strong>
+                </div>
+                <div class="upload-hint">
+                    支持 .csv, .xlsx, .xls 格式，文件应包含 metric_name, date, value 三列
+                </div>
+            </div>
+            <input type="file" id="fileInput" class="file-input" accept=".csv,.xlsx,.xls">
+            <div id="fileName" class="mt-2 text-center text-muted" style="display: none;"></div>
+        </div>
+
+        <!-- Summary Cards (hidden until data loaded) -->
+        <div id="summarySection" style="display: none;">
+            <div class="summary-cards">
+                <div class="summary-card critical">
+                    <div class="number" id="criticalCount">0</div>
+                    <div class="label">严重告警</div>
+                </div>
+                <div class="summary-card warn">
+                    <div class="number" id="warnCount">0</div>
+                    <div class="label">警告告警</div>
+                </div>
+                <div class="summary-card info">
+                    <div class="number" id="infoCount">0</div>
+                    <div class="label">提示告警</div>
+                </div>
+                <div class="summary-card total">
+                    <div class="number" id="totalPoints">0</div>
+                    <div class="label">数据点数</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart Panel -->
+        <div id="chartSection" style="display: none;">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <span id="currentMetricName">控制图</span>
+                        <span class="param-badge">λ=<span id="chartLambda">0.3</span> k=<span id="chartK">3</span></span>
+                    </div>
+                    <div class="chart-controls">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="compareModeCheck">
+                            <label class="form-check-label" for="compareModeCheck">年份对比</label>
+                        </div>
+                        <select id="year1Select" class="form-select form-select-sm" style="width: auto; display: none;">
+                            <option value="">选择年份</option>
+                        </select>
+                        <span id="compareVS" style="display: none; color: #666;">vs</span>
+                        <select id="year2Select" class="form-select form-select-sm" style="width: auto; display: none;">
+                            <option value="">选择年份</option>
+                        </select>
+                        <select id="granularitySelect" class="form-select form-select-sm" style="width: auto; display: none;">
+                            <option value="monthly">月度</option>
+                            <option value="quarterly">季度</option>
+                        </select>
+                        <select id="timeRangeSelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="all">全部数据</option>
+                            <option value="4">最近 4 期</option>
+                            <option value="8">最近 8 期</option>
+                        </select>
+                        <button id="exportPngBtn" class="btn-export">
+                            <i class="bi bi-download"></i>导出 PNG
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-tabs" id="chartTabs"></div>
+                <div class="chart-wrapper">
+                    <canvas id="controlChart"></canvas>
+                </div>
+                <div class="metric-params" id="metricParams"></div>
+            </div>
+        </div>
+
+        <!-- Alert Panel -->
+        <div id="alertSection" style="display: none;">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title">告警详情</div>
+                    <div class="d-flex gap-2">
+                        <select id="alertFilterMetric" class="form-select form-select-sm" style="width: auto;">
+                            <option value="">全部指标</option>
+                        </select>
+                        <select id="alertFilterSeverity" class="form-select form-select-sm" style="width: auto;">
+                            <option value="">全部等级</option>
+                            <option value="CRITICAL">严重</option>
+                            <option value="WARN">警告</option>
+                            <option value="INFO">提示</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="alert-list" id="alertList"></div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="chart-panel">
+            <div class="empty-state">
+                <i class="bi bi-clipboard-data"></i>
+                <h5>暂无数据</h5>
+                <p>请选择内置指标或上传数据文件开始分析</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在分析数据，请稍候...</div>
+    </div>
+
+    <script>
+        // State
+        let currentData = null;
+        let currentChart = null;
+        let currentMetricIndex = 0;
+        let currentJobId = null;
+        let ws = null;
+        let wsReconnectAttempts = 0;
+        const MAX_WS_RECONNECT_ATTEMPTS = 5;
+        const WS_RECONNECT_DELAY = 2000;
+
+        // DOM Elements
+        const metricSelect = document.getElementById('metricSelect');
+        const lambdaInput = document.getElementById('lambdaInput');
+        const kInput = document.getElementById('kInput');
+        const windowInput = document.getElementById('windowInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadSampleBtn = document.getElementById('loadSampleBtn');
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const summarySection = document.getElementById('summarySection');
+        const chartSection = document.getElementById('chartSection');
+        const alertSection = document.getElementById('alertSection');
+        const emptyState = document.getElementById('emptyState');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const chartTabs = document.getElementById('chartTabs');
+        const currentMetricName = document.getElementById('currentMetricName');
+        const chartLambda = document.getElementById('chartLambda');
+        const chartK = document.getElementById('chartK');
+        const metricParams = document.getElementById('metricParams');
+        const alertList = document.getElementById('alertList');
+        const alertFilterMetric = document.getElementById('alertFilterMetric');
+        const alertFilterSeverity = document.getElementById('alertFilterSeverity');
+        const timeRangeSelect = document.getElementById('timeRangeSelect');
+        const exportPngBtn = document.getElementById('exportPngBtn');
+        const compareModeCheck = document.getElementById('compareModeCheck');
+        const year1Select = document.getElementById('year1Select');
+        const year2Select = document.getElementById('year2Select');
+        const granularitySelect = document.getElementById('granularitySelect');
+        const compareVS = document.getElementById('compareVS');
+        let isCompareMode = false;
+        let availableYears = [];
+
+        // Initialize
+        async function init() {
+            loadSavedConfig();
+            await loadMetricsList();
+            setupEventListeners();
+        }
+
+        // Load saved config from localStorage
+        function loadSavedConfig() {
+            const savedConfig = localStorage.getItem('spc_sentry_config');
+            if (savedConfig) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    if (config.lambda) lambdaInput.value = config.lambda;
+                    if (config.k) kInput.value = config.k;
+                    if (config.window) windowInput.value = config.window;
+                } catch (e) {
+                    console.warn('Failed to load saved config:', e);
+                }
+            }
+        }
+
+        // Load available metrics from API
+        async function loadMetricsList() {
+            try {
+                const response = await fetch('/api/metrics');
+                const data = await response.json();
+                if (data.metrics && data.metrics.length > 0) {
+                    data.metrics.forEach(m => {
+                        const option = document.createElement('option');
+                        option.value = m.filename;
+                        option.textContent = m.metric_name;
+                        metricSelect.appendChild(option);
+
+                        // Add to filter dropdown
+                        const filterOption = document.createElement('option');
+                        filterOption.value = m.filename;
+                        filterOption.textContent = m.metric_name;
+                        alertFilterMetric.appendChild(filterOption);
+                    });
+                    analyzeBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Failed to load metrics:', error);
+            }
+        }
+
+        // Populate year selects for comparison mode
+        function populateYearSelects() {
+            availableYears = [];
+            year1Select.innerHTML = '<option value="">选择年份</option>';
+            year2Select.innerHTML = '<option value="">选择年份</option>';
+
+            if (!currentData || !currentData.metrics || !currentData.metrics[currentMetricIndex]) {
+                return;
+            }
+
+            const metric = currentData.metrics[currentMetricIndex];
+            const dates = metric.ewma?.dates || [];
+
+            // Extract unique years from dates
+            const yearSet = new Set();
+            dates.forEach(d => {
+                const year = d.substring(0, 4);
+                yearSet.add(year);
+            });
+
+            availableYears = Array.from(yearSet).sort();
+
+            availableYears.forEach(year => {
+                const option1 = document.createElement('option');
+                option1.value = year;
+                option1.textContent = year + '年';
+                year1Select.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = year;
+                option2.textContent = year + '年';
+                year2Select.appendChild(option2);
+            });
+
+            // Default: select last two years
+            if (availableYears.length >= 2) {
+                year1Select.value = availableYears[availableYears.length - 2];
+                year2Select.value = availableYears[availableYears.length - 1];
+            } else if (availableYears.length === 1) {
+                year1Select.value = availableYears[0];
+                year2Select.value = availableYears[0];
+            }
+        }
+
+        // Convert monthly data to quarterly
+        function toQuarterly(dates, values) {
+            const quarterly = {};
+            dates.forEach((d, i) => {
+                const year = d.substring(0, 4);
+                const month = parseInt(d.substring(5, 7), 10);
+                const quarter = Math.ceil(month / 3);
+                const key = `${year} Q${quarter}`;
+                if (!quarterly[key]) {
+                    quarterly[key] = { values: [], count: 0 };
+                }
+                quarterly[key].values.push(values[i]);
+                quarterly[key].count++;
+            });
+
+            const qDates = Object.keys(quarterly).sort();
+            const qValues = qDates.map(k => {
+                const vals = quarterly[k].values;
+                return vals.reduce((a, b) => a + b, 0) / vals.length;
+            });
+
+            return { dates: qDates, values: qValues };
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Analyze button
+            analyzeBtn.addEventListener('click', () => {
+                const selectedMetric = metricSelect.value;
+                if (selectedMetric) {
+                    analyzeMetric(selectedMetric);
+                }
+            });
+
+            // Load sample data
+            loadSampleBtn.addEventListener('click', async () => {
+                const selectedMetric = metricSelect.value || metricSelect.options[1]?.value;
+                if (selectedMetric) {
+                    analyzeMetric(selectedMetric);
+                } else {
+                    alert('请先选择一个指标');
+                }
+            });
+
+            // File upload
+            uploadZone.addEventListener('click', () => fileInput.click());
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length > 0) {
+                    handleFile(fileInput.files[0]);
+                }
+            });
+
+            // Alert filter
+            alertFilterMetric.addEventListener('change', renderAlerts);
+            alertFilterSeverity.addEventListener('change', renderAlerts);
+            metricSelect.addEventListener('change', () => {
+                currentMetricIndex = metricSelect.selectedIndex - 1;
+            });
+
+            // Time range selector
+            timeRangeSelect.addEventListener('change', () => {
+                renderChart(currentMetricIndex);
+            });
+
+            // Export PNG button
+            exportPngBtn.addEventListener('click', () => {
+                const canvas = document.getElementById('controlChart');
+                if (canvas) {
+                    const link = document.createElement('a');
+                    const metricName = currentData?.metrics?.[currentMetricIndex]?.metric_name || 'control-chart';
+                    link.download = `${metricName}-${new Date().toISOString().slice(0,10)}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                }
+            });
+
+            // Comparison mode toggle
+            compareModeCheck.addEventListener('change', () => {
+                isCompareMode = compareModeCheck.checked;
+                year1Select.style.display = isCompareMode ? 'inline-block' : 'none';
+                year2Select.style.display = isCompareMode ? 'inline-block' : 'none';
+                granularitySelect.style.display = isCompareMode ? 'inline-block' : 'none';
+                compareVS.style.display = isCompareMode ? 'inline-block' : 'none';
+                timeRangeSelect.disabled = isCompareMode;
+                if (isCompareMode) {
+                    populateYearSelects();
+                }
+                renderChart(currentMetricIndex);
+            });
+
+            // Year selects
+            year1Select.addEventListener('change', renderChart.bind(null, currentMetricIndex));
+            year2Select.addEventListener('change', renderChart.bind(null, currentMetricIndex));
+            granularitySelect.addEventListener('change', renderChart.bind(null, currentMetricIndex));
+        }
+
+        // WebSocket functions
+        function connectWebSocket(jobId) {
+          return new Promise((resolve, reject) => {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws?job_id=${jobId}`;
+
+            ws = new WebSocket(wsUrl);
+            currentJobId = jobId;
+            wsReconnectAttempts = 0;
+
+            ws.onopen = () => {
+              console.log('WebSocket connected for job:', jobId);
+              resolve();
+            };
+
+            ws.onmessage = (event) => {
+              try {
+                const data = JSON.parse(event.data);
+                if (data.job_id === jobId) {
+                  if (data.status === 'completed' && data.result) {
+                    displayResults(data.result);
+                    hideLoading();
+                    closeWebSocket();
+                  } else if (data.status === 'error') {
+                    alert('分析失败: ' + (data.error || 'Unknown error'));
+                    hideLoading();
+                    closeWebSocket();
+                  }
+                }
+              } catch (e) {
+                console.error('Failed to parse WebSocket message:', e);
+              }
+            };
+
+            ws.onerror = (error) => {
+              console.error('WebSocket error:', error);
+              reject(error);
+            };
+
+            ws.onclose = (event) => {
+              console.log('WebSocket closed:', event.code, event.reason);
+              if (event.code !== 1000 && wsReconnectAttempts < MAX_WS_RECONNECT_ATTEMPTS) {
+                wsReconnectAttempts++;
+                console.log(`WebSocket reconnect attempt ${wsReconnectAttempts}/${MAX_WS_RECONNECT_ATTEMPTS}`);
+                setTimeout(() => {
+                  if (currentJobId === jobId) {
+                    connectWebSocket(jobId).catch(() => {});
+                  }
+                }, WS_RECONNECT_DELAY);
+              }
+            };
+          });
+        }
+
+        function closeWebSocket() {
+          if (ws) {
+            ws.close(1000, 'Analysis complete');
+            ws = null;
+            currentJobId = null;
+          }
+        }
+
+        // Handle uploaded file
+        async function handleFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['csv', 'xlsx', 'xls'].includes(ext)) {
+                alert('请上传 CSV 或 Excel 文件');
+                return;
+            }
+
+            fileName.textContent = `已选择: ${file.name}`;
+            fileName.style.display = 'block';
+
+            showLoading();
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const lambda = lambdaInput.value;
+                const k = kInput.value;
+                const window = windowInput.value;
+
+                const response = await fetch(`/api/analyze?lambda=${lambda}&k=${k}&window=${window}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Analysis failed');
+                }
+
+                const result = await response.json();
+
+                if (result.job_id) {
+                  // Use WebSocket for real-time push
+                  await connectWebSocket(result.job_id);
+                } else {
+                  // Fallback: if no job_id, assume direct result (backward compatibility)
+                  displayResults(result);
+                  hideLoading();
+                }
+            } catch (error) {
+                alert('分析失败: ' + error.message);
+                hideLoading();
+                closeWebSocket();
+            }
+        }
+
+        // Analyze metric
+        async function analyzeMetric(filename) {
+            showLoading();
+
+            try {
+                const lambda = lambdaInput.value;
+                const k = kInput.value;
+                const window = windowInput.value;
+
+                // Fetch the sample file content
+                const fileResponse = await fetch(`/data/samples/${filename}`);
+                const csvText = await fileResponse.text();
+
+                // Create a blob and upload
+                const blob = new Blob([csvText], { type: 'text/csv' });
+                const file = new File([blob], filename, { type: 'text/csv' });
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const analyzeResponse = await fetch(`/api/analyze?lambda=${lambda}&k=${k}&window=${window}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!analyzeResponse.ok) {
+                    const error = await analyzeResponse.json();
+                    throw new Error(error.error || 'Analysis failed');
+                }
+
+                const result = await analyzeResponse.json();
+
+                if (result.job_id) {
+                  // Use WebSocket for real-time push
+                  await connectWebSocket(result.job_id);
+                } else {
+                  // Fallback: direct result (backward compatibility)
+                  displayResults(result);
+                  hideLoading();
+                }
+            } catch (error) {
+                console.error('Analysis error:', error);
+                alert('分析失败: ' + error.message);
+                hideLoading();
+                closeWebSocket();
+            }
+        }
+
+        // Display analysis results
+        function displayResults(data) {
+            currentData = data;
+
+            // Count alerts
+            let criticalCount = 0, warnCount = 0, infoCount = 0, totalPoints = 0;
+
+            if (data.metrics) {
+                data.metrics.forEach(m => {
+                    if (m.alerts) {
+                        m.alerts.forEach(a => {
+                            if (a.severity === 'CRITICAL') criticalCount++;
+                            else if (a.severity === 'WARN') warnCount++;
+                            else if (a.severity === 'INFO') infoCount++;
+                        });
+                    }
+                    if (m.ewma && m.ewma.values) {
+                        totalPoints += m.ewma.values.length;
+                    }
+                });
+            }
+
+            // Update summary
+            document.getElementById('criticalCount').textContent = criticalCount;
+            document.getElementById('warnCount').textContent = warnCount;
+            document.getElementById('infoCount').textContent = infoCount;
+            document.getElementById('totalPoints').textContent = totalPoints;
+
+            // Show sections
+            summarySection.style.display = 'flex';
+            chartSection.style.display = 'block';
+            alertSection.style.display = 'block';
+            emptyState.style.display = 'none';
+
+            // Update chart params display
+            chartLambda.textContent = lambdaInput.value;
+            chartK.textContent = kInput.value;
+
+            // Create tabs
+            createTabs();
+
+            // Render first chart
+            renderChart(0);
+
+            // Render alerts
+            renderAlerts();
+        }
+
+        // Create metric tabs
+        function createTabs() {
+            chartTabs.innerHTML = '';
+            if (currentData && currentData.metrics) {
+                currentData.metrics.forEach((m, i) => {
+                    const tab = document.createElement('button');
+                    tab.className = 'chart-tab' + (i === 0 ? ' active' : '');
+                    tab.textContent = m.metric_name;
+                    tab.addEventListener('click', () => {
+                        currentMetricIndex = i;
+                        document.querySelectorAll('.chart-tab').forEach((t, idx) => {
+                            t.classList.toggle('active', idx === i);
+                        });
+                        if (isCompareMode) {
+                            populateYearSelects();
+                        }
+                        renderChart(i);
+                    });
+                    chartTabs.appendChild(tab);
+                });
+            }
+        }
+
+        // Render chart for a metric
+        function renderChart(metricIndex) {
+            if (!currentData || !currentData.metrics || !currentData.metrics[metricIndex]) {
+                return;
+            }
+
+            const metric = currentData.metrics[metricIndex];
+            currentMetricName.textContent = metric.metric_name;
+
+            // Update params
+            metricParams.innerHTML = '';
+            if (metric.baseline) {
+                const params = [
+                    `均值 μ: ${metric.baseline.mean?.toFixed(2) || 'N/A'}`,
+                    `标准差 σ: ${metric.baseline.std?.toFixed(2) || 'N/A'}`,
+                    `窗口: ${metric.baseline.window_size || 'N/A'}`
+                ];
+                params.forEach(p => {
+                    const span = document.createElement('span');
+                    span.className = 'param-item';
+                    span.textContent = p;
+                    metricParams.appendChild(span);
+                });
+            }
+
+            const allLabels = metric.ewma?.dates || [];
+            const allEwmaValues = metric.ewma?.values || [];
+            const allUcl = metric.control_limits?.ucl || [];
+            const allLcl = metric.control_limits?.lcl || [];
+            const allActualValues = metric.baseline?.actual_values || [];
+
+            // Destroy existing chart
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            const ctx = document.getElementById('controlChart').getContext('2d');
+
+            let datasets = [];
+            let labels = [];
+            let xTitle = '日期';
+
+            if (isCompareMode) {
+                // Comparison mode: show two years on same chart
+                const year1 = year1Select.value;
+                const year2 = year2Select.value;
+                const granularity = granularitySelect.value;
+
+                if (!year1 || !year2) {
+                    // No years selected, show empty chart
+                    currentChart = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [] } });
+                    return;
+                }
+
+                // Filter data by year
+                const filterByYear = (labels, values, ucl, lcl, actual, year) => {
+                    const filteredLabels = [];
+                    const filteredValues = [];
+                    const filteredUcl = [];
+                    const filteredLcl = [];
+                    const filteredActual = [];
+                    labels.forEach((d, i) => {
+                        if (d.startsWith(year)) {
+                            filteredLabels.push(d);
+                            filteredValues.push(values[i]);
+                            if (ucl[i] !== undefined) filteredUcl.push(ucl[i]);
+                            if (lcl[i] !== undefined) filteredLcl.push(lcl[i]);
+                            if (actual && actual[i] !== undefined) filteredActual.push(actual[i]);
+                        }
+                    });
+                    return { labels: filteredLabels, values: filteredValues, ucl: filteredUcl, lcl: filteredLcl, actual: filteredActual };
+                };
+
+                const data1 = filterByYear(allLabels, allEwmaValues, allUcl, allLcl, allActualValues, year1);
+                const data2 = filterByYear(allLabels, allEwmaValues, allUcl, allLcl, allActualValues, year2);
+
+                // Apply granularity
+                if (granularity === 'quarterly') {
+                    const q1 = toQuarterly(data1.labels, data1.values);
+                    const q2 = toQuarterly(data2.labels, data2.values);
+                    data1.labels = q1.dates;
+                    data1.values = q1.values;
+                    data2.labels = q2.dates;
+                    data2.values = q2.values;
+                    xTitle = '季度';
+                } else {
+                    xTitle = '月份';
+                }
+
+                // Calculate difference for annotation
+                const minLen = Math.min(data1.labels.length, data2.labels.length);
+                const diffValues = [];
+                for (let i = 0; i < minLen; i++) {
+                    diffValues.push(data1.values[i] - data2.values[i]);
+                }
+
+                // Use common labels (aligned by period index)
+                labels = data1.labels.slice(0, minLen);
+
+                // Year 1 dataset (EWMA)
+                datasets.push({
+                    label: `${year1}年 EWMA`,
+                    data: data1.values.slice(0, minLen),
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    fill: false
+                });
+
+                // Year 2 dataset (EWMA)
+                datasets.push({
+                    label: `${year2}年 EWMA`,
+                    data: data2.values.slice(0, minLen),
+                    borderColor: '#f39c12',
+                    backgroundColor: 'rgba(243, 156, 18, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    fill: false
+                });
+
+                // Add center lines for each year (dashed)
+                const mean1 = data1.values.slice(0, minLen).reduce((a, b) => a + b, 0) / minLen;
+                const mean2 = data2.values.slice(0, minLen).reduce((a, b) => a + b, 0) / minLen;
+
+                datasets.push({
+                    label: `${year1}年均值`,
+                    data: data1.values.slice(0, minLen).map(() => mean1),
+                    borderColor: '#667eea',
+                    borderWidth: 1,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                });
+
+                datasets.push({
+                    label: `${year2}年均值`,
+                    data: data2.values.slice(0, minLen).map(() => mean2),
+                    borderColor: '#f39c12',
+                    borderWidth: 1,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                });
+
+                // Add difference line
+                datasets.push({
+                    label: '差异 (年1-年2)',
+                    data: diffValues,
+                    borderColor: '#9b59b6',
+                    backgroundColor: 'rgba(155, 89, 182, 0.2)',
+                    borderWidth: 1.5,
+                    tension: 0.3,
+                    pointRadius: 2,
+                    fill: true,
+                    yAxisID: 'y1'
+                });
+
+            } else {
+                // Normal mode: single metric EWMA chart
+
+                // Apply time range filter
+                let startIdx = 0;
+                const rangeValue = timeRangeSelect?.value || 'all';
+                if (rangeValue !== 'all') {
+                    const count = parseInt(rangeValue, 10);
+                    startIdx = Math.max(0, allLabels.length - count);
+                }
+
+                labels = allLabels.slice(startIdx);
+                const ewmaValues = allEwmaValues.slice(startIdx);
+                const ucl = allUcl.slice(startIdx);
+                const lcl = allLcl.slice(startIdx);
+                const actualValues = allActualValues.slice(startIdx);
+
+                // Get alert points
+                const alertPoints = new Set();
+                if (metric.alerts) {
+                    metric.alerts.forEach(a => {
+                        if (a.date) alertPoints.add(a.date);
+                    });
+                }
+
+                datasets = [
+                    {
+                        label: 'EWMA',
+                        data: ewmaValues,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 0,
+                        fill: false
+                    },
+                    {
+                        label: 'UCL',
+                        data: ucl,
+                        borderColor: '#e74c3c',
+                        borderWidth: 1.5,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        fill: false
+                    },
+                    {
+                        label: 'LCL',
+                        data: lcl,
+                        borderColor: '#e74c3c',
+                        borderWidth: 1.5,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        fill: false
+                    },
+                    {
+                        label: 'Center Line',
+                        data: ewmaValues.map(() => metric.baseline?.mean || 0),
+                        borderColor: '#27ae60',
+                        borderWidth: 1,
+                        borderDash: [3, 3],
+                        pointRadius: 0,
+                        fill: false
+                    }
+                ];
+
+                // Add alert points
+                const alertIndices = [];
+                labels.forEach((label, idx) => {
+                    if (alertPoints.has(label)) {
+                        alertIndices.push(idx);
+                    }
+                });
+
+                if (alertIndices.length > 0) {
+                    datasets.push({
+                        label: '告警点',
+                        data: ewmaValues.map((v, idx) => alertIndices.includes(idx) ? v : null),
+                        borderColor: '#e74c3c',
+                        backgroundColor: '#e74c3c',
+                        borderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        showLine: false
+                    });
+                }
+            }
+
+            const yAxisConfig = isCompareMode ? [
+                {
+                    id: 'y',
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: metric.metric_name
+                    }
+                },
+                {
+                    id: 'y1',
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: '差异'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            ] : [
+                {
+                    id: 'y',
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: metric.metric_name
+                    }
+                }
+            ];
+
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: (context) => {
+                                    if (!isCompareMode) {
+                                        const idx = context.dataIndex;
+                                        const date = labels[idx];
+                                        const alert = metric.alerts?.find(a => a.date === date);
+                                        if (alert) {
+                                            return `告警: ${alert.alert_type} (${alert.severity})`;
+                                        }
+                                    } else {
+                                        const ds = context.dataset;
+                                        if (ds.label && ds.label.includes('差异')) {
+                                            const val = context.raw;
+                                            if (val > 0) return `年1 > 年2 (+${val.toFixed(2)})`;
+                                            if (val < 0) return `年1 < 年2 (${val.toFixed(2)})`;
+                                            return '两期相等';
+                                        }
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: xTitle
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            }
+                        },
+                        ...(isCompareMode ? {
+                            y: {
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: metric.metric_name
+                                }
+                            },
+                            y1: {
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: '差异'
+                                },
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            }
+                        } : {
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: metric.metric_name
+                                }
+                            }
+                        })
+                    }
+                }
+            });
+        }
+
+        // Render alerts list
+        function renderAlerts() {
+            if (!currentData || !currentData.metrics) {
+                alertList.innerHTML = '<div class="text-center text-muted py-4">暂无告警</div>';
+                return;
+            }
+
+            const filterMetric = alertFilterMetric.value;
+            const filterSeverity = alertFilterSeverity.value;
+            let allAlerts = [];
+
+            currentData.metrics.forEach(m => {
+                if (filterMetric && !m.filename?.includes(filterMetric.replace(/\s+/g, '_'))) {
+                    return;
+                }
+                if (m.alerts) {
+                    m.alerts.forEach(a => {
+                        if (filterSeverity && a.severity !== filterSeverity) {
+                            return;
+                        }
+                        allAlerts.push({ ...a, metric_name: m.metric_name });
+                    });
+                }
+            });
+
+            // Sort by severity
+            const severityOrder = { CRITICAL: 0, WARN: 1, INFO: 2 };
+            allAlerts.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+
+            if (allAlerts.length === 0) {
+                alertList.innerHTML = '<div class="text-center text-muted py-4">暂无告警</div>';
+                return;
+            }
+
+            alertList.innerHTML = allAlerts.map(alert => `
+                <div class="alert-item">
+                    <span class="alert-badge ${alert.severity.toLowerCase()}">${alert.severity}</span>
+                    <div class="alert-content">
+                        <div class="alert-metric">${alert.metric_name}</div>
+                        <div class="alert-detail">${alert.date} | EWMA=${alert.ewma_value?.toFixed(4) || 'N/A'} | ${alert.alert_type}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Loading state
+        function showLoading() {
+            loadingOverlay.style.display = 'flex';
+        }
+
+        function hideLoading() {
+            loadingOverlay.style.display = 'none';
+        }
+
+        // Initialize on DOM ready
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

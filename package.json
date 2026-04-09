@@ -1,0 +1,42 @@
+{
+  "name": "regulatory-metric-spc-sentry",
+  "version": "1.0.0",
+  "description": "上报指标统计异常检测系统 — 用 EWMA 控制图建立医院上报卫健委敏感指标的历史基线，检测「统计异常但文本正常」的操控模式，输出 CLI 告警和 Web 仪表盘。",
+  "main": "index.js",
+  "bin": {
+    "regulatory-metric-spc-sentry": "./dist/cli/index.js"
+  },
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "cli": "node dist/cli/index.js",
+    "start": "node dist/server/app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/express": "^5.0.6",
+    "@types/express-fileupload": "^1.5.1",
+    "@types/node": "^25.5.2",
+    "axios": "^1.15.0",
+    "commander": "^14.0.3",
+    "express": "^5.2.1",
+    "express-fileupload": "^1.5.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2",
+    "ws": "^8.20.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/supertest": "^7.2.0",
+    "@types/ws": "^8.18.1",
+    "jest": "^30.3.0",
+    "supertest": "^7.2.2",
+    "ts-jest": "^29.4.9"
+  }
+}

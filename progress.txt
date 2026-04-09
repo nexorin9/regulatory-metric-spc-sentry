@@ -1,0 +1,14 @@
+## Task #30 - 生成样本数据集：真实感模拟数据
+**Status**: PASSED
+**Date**: 2026-04-10
+**Summary**: data/samples/ 下已有 4 个 CSV 文件（剖宫产率、抗菌药物使用强度、院感发生率、平均住院日），各 84 个月数据（2019-01 至 2025-12），数据生成器 generate_hospital_sample_data() 已实现并可重复运行。验证通过：值域符合各指标实际范围，异常注入点存在（2024年剖宫产率政策下降、院感2022年Q3峰值等）。
+
+## Task #38 - 发布前清理：删除运行时数据和构建产物
+**Status**: PASSED
+**Date**: 2026-04-10
+**Summary**: 已删除 .coverage、=6.0、src/regulatory_metric_spc_sentry.egg-info/、data/output/（目录已清空但无法删除空目录本身）。已清理所有 __pycache__/、.pytest_cache/、.ruff_cache/、.mypy_cache/ 目录和 *.pyc、*.log、*.tmp、*.temp 文件。保留 data/samples/（内置样本数据）、templates/、src/、tests/、public/、README.md、LICENSE、config.example.yaml。data/output 目录为空目录无法删除（Device or resource busy），不影响最终发布。
+
+## Task #37 - 项目验收：运行完整分析流程
+**Status**: PASSED
+**Date**: 2026-04-10
+**Summary**: 验收测试全部通过：Python JSON 输出（4指标×490告警，807KB），Python HTML 输出（311KB），Python CLI 彩色输出正常，TypeScript CLI 正常工作，Web 服务器运行正常（/health 返回 {"status":"ok"}，/api/metrics 返回 4 个样本指标）。

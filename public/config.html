@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPC Sentry - 参数配置</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: 600;
+            color: white !important;
+        }
+        .config-card {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            margin: 24px auto;
+            max-width: 600px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .config-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .param-group {
+            margin-bottom: 28px;
+        }
+        .param-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .param-label {
+            font-weight: 500;
+            color: #555;
+            font-size: 15px;
+        }
+        .param-value {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 18px;
+        }
+        .param-desc {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+        .param-range {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.4);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.4);
+        }
+        .config-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #eee;
+        }
+        .btn-save {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .btn-save:hover {
+            opacity: 0.9;
+            color: white;
+        }
+        .btn-reset {
+            background: #6c757d;
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .btn-reset:hover {
+            background: #5a6268;
+            color: white;
+        }
+        .btn-back {
+            background: transparent;
+            border: 1px solid #ddd;
+            color: #666;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .btn-back:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+        .current-config {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+        .current-config h6 {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .config-item:last-child {
+            border-bottom: none;
+        }
+        .config-item-label {
+            color: #555;
+        }
+        .config-item-value {
+            color: #333;
+            font-weight: 500;
+        }
+        .formula-box {
+            background: #f0f4ff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            color: #555;
+        }
+        .formula-box .formula-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #444;
+        }
+        .formula-box code {
+            display: block;
+            margin: 4px 0;
+            color: #666;
+        }
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="index.html">
+                <i class="bi bi-shield-check me-2"></i>SPC Sentry
+            </a>
+            <span class="navbar-text">
+                参数配置
+            </span>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="config-card">
+            <h2 class="config-title">
+                <i class="bi bi-gear me-2"></i>SPC 参数配置
+            </h2>
+
+            <!-- Current Config Display -->
+            <div class="current-config">
+                <h6>当前配置</h6>
+                <div class="config-item">
+                    <span class="config-item-label">λ (衰减因子)</span>
+                    <span class="config-item-value" id="currentLambda">0.3</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-item-label">k (控制限倍数)</span>
+                    <span class="config-item-value" id="currentK">3.0</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-item-label">基线窗口大小</span>
+                    <span class="config-item-value" id="currentWindow">20</span>
+                </div>
+            </div>
+
+            <!-- Formula Reference -->
+            <div class="formula-box">
+                <div class="formula-title">EWMA 控制图公式</div>
+                <code>EWMA_t = λ × x_t + (1-λ) × EWMA_(t-1)</code>
+                <code>UCL = μ + k × σ × √(λ/(2-λ))</code>
+                <code>LCL = μ - k × σ × √(λ/(2-λ))</code>
+            </div>
+
+            <!-- Lambda Parameter -->
+            <div class="param-group">
+                <div class="param-header">
+                    <span class="param-label">λ (衰减因子)</span>
+                    <span class="param-value" id="lambdaValue">0.30</span>
+                </div>
+                <div class="param-desc">控制历史数据的权重衰减速度。λ 越小，对历史变化越敏感，适合检测缓慢漂移；λ 越大，越接近均值，对突发异常更敏感。</div>
+                <input type="range" id="lambdaSlider" min="0.1" max="0.5" step="0.01" value="0.3">
+                <div class="param-range">
+                    <span>0.1 (敏感)</span>
+                    <span>0.5 (平滑)</span>
+                </div>
+            </div>
+
+            <!-- K Parameter -->
+            <div class="param-group">
+                <div class="param-header">
+                    <span class="param-label">k (控制限倍数)</span>
+                    <span class="param-value" id="kValue">3.0</span>
+                </div>
+                <div class="param-desc">决定控制限宽度。k=3 约对应 99.7% 置信区间（3σ 原则）；k=2.5 更宽松，k=2 更敏感。</div>
+                <input type="range" id="kSlider" min="2.0" max="4.0" step="0.1" value="3.0">
+                <div class="param-range">
+                    <span>2.0 (敏感)</span>
+                    <span>4.0 (宽松)</span>
+                </div>
+            </div>
+
+            <!-- Window Size Parameter -->
+            <div class="param-group">
+                <div class="param-header">
+                    <span class="param-label">基线窗口大小</span>
+                    <span class="param-value" id="windowValue">20</span>
+                </div>
+                <div class="param-desc">计算基线均值和标准差时使用的历史数据期数。窗口越大，基线越稳定但对近期变化响应越慢。</div>
+                <input type="range" id="windowSlider" min="5" max="50" step="1" value="20">
+                <div class="param-range">
+                    <span>5 (近期)</span>
+                    <span>50 (长期)</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="config-actions">
+                <button id="saveBtn" class="btn btn-save">
+                    <i class="bi bi-check2 me-1"></i>保存配置
+                </button>
+                <button id="resetBtn" class="btn btn-reset">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>重置为默认
+                </button>
+                <a href="index.html" class="btn btn-back">
+                    <i class="bi bi-arrow-left me-1"></i>返回看板
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container">
+        <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-body" id="toastMessage" style="background: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                配置已保存
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default config values
+        const DEFAULT_CONFIG = {
+            lambda: 0.3,
+            k: 3.0,
+            window: 20
+        };
+
+        // Storage key
+        const STORAGE_KEY = 'spc_sentry_config';
+
+        // DOM Elements
+        const lambdaSlider = document.getElementById('lambdaSlider');
+        const kSlider = document.getElementById('kSlider');
+        const windowSlider = document.getElementById('windowSlider');
+        const lambdaValue = document.getElementById('lambdaValue');
+        const kValue = document.getElementById('kValue');
+        const windowValue = document.getElementById('windowValue');
+        const currentLambda = document.getElementById('currentLambda');
+        const currentK = document.getElementById('currentK');
+        const currentWindow = document.getElementById('currentWindow');
+        const saveBtn = document.getElementById('saveBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Load config from localStorage or use defaults
+        function loadConfig() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    return JSON.parse(stored);
+                } catch (e) {
+                    return DEFAULT_CONFIG;
+                }
+            }
+            return DEFAULT_CONFIG;
+        }
+
+        // Save config to localStorage
+        function saveConfig(config) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        }
+
+        // Update display values
+        function updateDisplay(config) {
+            lambdaSlider.value = config.lambda;
+            kSlider.value = config.k;
+            windowSlider.value = config.window;
+
+            lambdaValue.textContent = config.lambda.toFixed(2);
+            kValue.textContent = config.k.toFixed(1);
+            windowValue.textContent = config.window;
+
+            currentLambda.textContent = config.lambda.toFixed(2);
+            currentK.textContent = config.k.toFixed(1);
+            currentWindow.textContent = config.window;
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toastEl = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            toastMessage.textContent = message;
+            toastEl.classList.add('show');
+            setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2500);
+        }
+
+        // Initialize
+        function init() {
+            const config = loadConfig();
+            updateDisplay(config);
+
+            // Lambda slider input
+            lambdaSlider.addEventListener('input', () => {
+                const val = parseFloat(lambdaSlider.value);
+                lambdaValue.textContent = val.toFixed(2);
+                currentLambda.textContent = val.toFixed(2);
+            });
+
+            // K slider input
+            kSlider.addEventListener('input', () => {
+                const val = parseFloat(kSlider.value);
+                kValue.textContent = val.toFixed(1);
+                currentK.textContent = val.toFixed(1);
+            });
+
+            // Window slider input
+            windowSlider.addEventListener('input', () => {
+                const val = parseInt(windowSlider.value, 10);
+                windowValue.textContent = val;
+                currentWindow.textContent = val;
+            });
+
+            // Save button
+            saveBtn.addEventListener('click', () => {
+                const config = {
+                    lambda: parseFloat(lambdaSlider.value),
+                    k: parseFloat(kSlider.value),
+                    window: parseInt(windowSlider.value, 10)
+                };
+                saveConfig(config);
+                showToast('配置已保存到浏览器');
+            });
+
+            // Reset button
+            resetBtn.addEventListener('click', () => {
+                updateDisplay(DEFAULT_CONFIG);
+                saveConfig(DEFAULT_CONFIG);
+                showToast('已重置为默认配置');
+            });
+        }
+
+        // Initialize on DOM ready
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
